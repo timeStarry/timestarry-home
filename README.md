@@ -50,26 +50,37 @@ Edit [`src/config/site.config.js`](src/config/site.config.js) (or copy from `src
 - `features`: Toggles for `customCursor`, `disableContextMenu`, `disableDevtoolsShortcuts`, `disableLinkDrag`, and `unregisterLegacyServiceWorker`
 - `scene`: `introDuration`, `ribPitchPx`, and desktop/mobile star counts
 
-## Standard CI/CD Deployment
+## Standard Deployment & CI/CD
 
-Pushes to `main` automatically run `.github/workflows/deploy.yml`:
+### 1. Automated CI & Releases (GitHub Actions)
 
-1. **Build**: `pnpm install --frozen-lockfile && pnpm build`, verify `dist/index.html`, and archive `dist/` as `release.tar.gz`.
-2. **Atomic Release Deploy**: Uploads the tarball over SSH, extracts to `${DEPLOY_DIR}/releases/<timestamp>-<sha>`, atomically swaps `${DEPLOY_DIR}/index`, retains the latest 5 releases for instant rollback, and cleans temporary files.
+`.github/workflows/deploy.yml` runs on every push/PR to `main`:
 
-### Required GitHub Repository Secrets
-
-Configure these under **Settings → Secrets and variables → Actions**:
+- **Build & Verify**: `pnpm install --frozen-lockfile && pnpm build`, validates `dist/index.html` and `dist/assets/`, and archives `release.tar.gz`.
+- **Tagged Releases**: Pushing a `v*` tag automatically creates a GitHub Release with `release.tar.gz` attached.
+- **Optional Cloud CD**: Set Repository Variable `ENABLE_SSH_DEPLOY=true` plus the SSH secrets below (and optionally `TAILSCALE_OAUTH_CLIENT_ID` + `TAILSCALE_OAUTH_SECRET` if your server's SSH port is only reachable over Tailscale).
 
 | Secret | Description |
 | :--- | :--- |
-| `SSH_HOST` | Server hostname or IP |
-| `SSH_PORT` | SSH port (e.g. `22` or custom port) |
-| `SSH_USER` | SSH login user with deploy permission |
+| `SSH_HOST` | Server hostname, IP, or Tailnet IP |
+| `SSH_PORT` | SSH port |
+| `SSH_USER` | SSH login user |
 | `SSH_KEY` | Dedicated Ed25519 private key authorized on the server |
 | `DEPLOY_DIR` | Site parent directory containing `index/` and `releases/` |
 
-### Instant Rollback on Server
+### 2. Local One-Command Atomic Deploy (Tailscale / Private SSH)
+
+When your server's SSH port is intentionally closed on the public internet and only accessible over a private mesh (e.g. Tailscale):
+
+```bash
+cp .env.deploy.example .env.deploy.local
+# Edit .env.deploy.local (gitignored) with your host, port, user, and deploy dir
+pnpm run deploy
+```
+
+This builds `dist/`, uploads a versioned tarball, writes `${DEPLOY_DIR}/releases/<timestamp>-<sha>`, atomically swaps `${DEPLOY_DIR}/index`, retains the latest 5 releases, and runs a live HTTP health check.
+
+### 3. Instant Rollback on Server
 
 ```bash
 # List retained releases
