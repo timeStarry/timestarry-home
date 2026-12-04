@@ -75,23 +75,25 @@ try {
     '$SUDO mkdir -p "$RELEASE_PATH"',
     '$SUDO tar -xzf "$REMOTE_ARCHIVE" -C "$RELEASE_PATH"',
     'rm -f "$REMOTE_ARCHIVE"',
-    'test -f "${RELEASE_PATH}/index.html"',
+    '$SUDO test -f "${RELEASE_PATH}/index.html"',
     '$SUDO chmod -R a+rX "$RELEASE_PATH"',
     '$SUDO rm -rf "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index.prev"',
     '$SUDO cp -a "$RELEASE_PATH" "${DEPLOY_DIR}/index.next"',
-    'if [ -d "${DEPLOY_DIR}/index" ]; then $SUDO mv "${DEPLOY_DIR}/index" "${DEPLOY_DIR}/index.prev"; fi',
+    'if $SUDO test -d "${DEPLOY_DIR}/index"; then $SUDO mv "${DEPLOY_DIR}/index" "${DEPLOY_DIR}/index.prev"; fi',
     '$SUDO mv "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index"',
     '$SUDO rm -rf "${DEPLOY_DIR}/index.prev"',
-    'cd "${DEPLOY_DIR}/releases"',
-    'ls -1dt */ 2>/dev/null | tail -n +6 | xargs -r $SUDO rm -rf',
+    '$SUDO bash -c \'cd "$1/releases" && ls -1dt */ 2>/dev/null | tail -n +6 | xargs -r rm -rf\' _ "$DEPLOY_DIR"',
     'echo "[deploy] Atomic swap complete: ${RELEASE_ID} -> ${DEPLOY_DIR}/index"',
   ].join('\n');
 
   console.log('[deploy] Executing atomic release swap...');
   execFileSync(
     'ssh',
-    ['-p', port, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', `${user}@${host}`, remoteScript],
-    { stdio: 'inherit' }
+    ['-p', port, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', `${user}@${host}`, 'bash -s'],
+    {
+      input: `${remoteScript}\n`,
+      stdio: ['pipe', 'inherit', 'inherit'],
+    }
   );
 
   if (healthUrl) {
