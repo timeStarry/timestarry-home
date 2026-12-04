@@ -90,14 +90,17 @@ jobs:
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
+          SSH_OPTS="-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 -o ServerAliveInterval=15"
           REMOTE_ARCHIVE="/tmp/timestarry-home-${RELEASE_ID}.tar.gz"
-          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes release.tar.gz "${SSH_USER}@${SSH_HOST}:${REMOTE_ARCHIVE}"
 
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_DIR" "$RELEASE_ID" "$REMOTE_ARCHIVE" <<'EOF'
+          echo "Uploading release archive to server..."
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 release.tar.gz "${SSH_USER}@${SSH_HOST}:${REMOTE_ARCHIVE}"
+
+          echo "Executing atomic release swap..."
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_DIR" "$RELEASE_ID" "$REMOTE_ARCHIVE" <<'EOF'
           set -euo pipefail
           DEPLOY_DIR="$1"
           RELEASE_ID="$2"
