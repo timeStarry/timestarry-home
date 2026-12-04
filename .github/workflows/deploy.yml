@@ -84,8 +84,20 @@ jobs:
         with:
           name: release-bundle
 
+      - name: Check Tailscale credentials
+        id: tailscale_cfg
+        env:
+          TS_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TS_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+        run: |
+          if [ -n "$TS_CLIENT_ID" ] && [ -n "$TS_CLIENT_SECRET" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Connect Tailscale (optional for private-network SSH)
-        if: secrets.TAILSCALE_OAUTH_CLIENT_ID != '' && secrets.TAILSCALE_OAUTH_SECRET != ''
+        if: steps.tailscale_cfg.outputs.enabled == 'true'
         uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
