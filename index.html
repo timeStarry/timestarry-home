@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="__SITE_LANG__">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="__SITE_THEME_COLOR__" />
+  <meta name="description" content="__SITE_DESCRIPTION__" />
+  <title>__SITE_TITLE__</title>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.loli.net/css2?family=Inter:wght@300;400&family=Noto+Sans+SC:wght@300;400&display=swap"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306070A'/%3E%3Cline x1='16' y1='6' x2='16' y2='26' stroke='%2399D1CC' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='11' y1='10' x2='11' y2='22' stroke='%23ffffff' stroke-opacity='0.28' stroke-width='1'/%3E%3Cline x1='21' y1='10' x2='21' y2='22' stroke='%23ffffff' stroke-opacity='0.28' stroke-width='1'/%3E%3C/svg%3E"
+  />
+</head>
+<body>
+  <!-- Full-viewport Three.js Prismatic Fluted Aurora & 3D Starfield -->
+  <canvas id="aurora-canvas" aria-hidden="true"></canvas>
+
+  <!-- Desktop-only dual-layer optical grating cursor (activated via config) -->
+  <div id="optical-cursor-dot" class="optical-cursor-dot" aria-hidden="true"></div>
+  <div id="optical-cursor" class="optical-cursor" aria-hidden="true"></div>
+
+  <!-- System 01: Invisible Optical Grating Gateway (Zero Redundant Horizontal Dividers) -->
+  <main class="stage">
+    <header class="top-slit" aria-hidden="true">
+      <span class="optical-slit"></span>
+    </header>
+
+    <section class="hero-identity" aria-label="__BRAND_TITLE__">
+      <h1 id="brand-title" class="brand-title">__BRAND_TITLE__</h1>
+      <p id="brand-motto" class="brand-motto">__BRAND_MOTTO__</p>
+    </section>
+
+    <section class="portal-zone" aria-label="Navigation">
+      <nav id="portal-nav" class="aperture-group" aria-label="Primary links"></nav>
+
+      <div
+        id="contact-panel"
+        class="contact-grating-panel"
+        role="region"
+        aria-label="Contact"
+        aria-hidden="true"
+      >
+        <div class="contact-panel-inner">
+          <div class="contact-email-wrap">
+            <span id="contact-kicker" class="contact-kicker"></span>
+            <span id="contact-email" class="contact-address"></span>
+          </div>
+          <div class="contact-actions">
+            <button id="copy-email-btn" type="button" class="contact-action-btn"></button>
+            <a id="mailto-link" href="#" draggable="false" class="contact-action-btn contact-action-primary"></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="site-footer" class="site-footer"></footer>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

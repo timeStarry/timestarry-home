@@ -1,0 +1,134 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Static Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production bundle
+        run: pnpm build
+
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          test -d dist/assets
+          ls -la dist
+
+      - name: Package release archive
+        run: tar -czf release.tar.gz -C dist .
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: release.tar.gz
+          retention-days: 7
+
+  deploy:
+    name: Atomic SSH Deploy
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+
+      - name: Check deployment secrets
+        id: check_secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$DEPLOY_DIR" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment secrets are not configured; skipping deploy step."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy release atomically over SSH
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+          RELEASE_ID: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          REMOTE_ARCHIVE="/tmp/timestarry-home-${RELEASE_ID}.tar.gz"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes release.tar.gz "${SSH_USER}@${SSH_HOST}:${REMOTE_ARCHIVE}"
+
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_DIR" "$RELEASE_ID" "$REMOTE_ARCHIVE" <<'EOF'
+          set -euo pipefail
+          DEPLOY_DIR="$1"
+          RELEASE_ID="$2"
+          REMOTE_ARCHIVE="$3"
+
+          # Use sudo when target web root is owned by root (e.g. 1Panel OpenResty)
+          SUDO=""
+          if [ ! -w "$DEPLOY_DIR" ]; then
+            SUDO="sudo"
+          fi
+
+          RELEASE_PATH="${DEPLOY_DIR}/releases/${RELEASE_ID}"
+          $SUDO mkdir -p "$RELEASE_PATH"
+          $SUDO tar -xzf "$REMOTE_ARCHIVE" -C "$RELEASE_PATH"
+          rm -f "$REMOTE_ARCHIVE"
+
+          test -f "${RELEASE_PATH}/index.html"
+          $SUDO chmod -R a+rX "$RELEASE_PATH"
+
+          # Atomic swap of index/ directory (1Panel OpenResty compatible)
+          $SUDO rm -rf "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index.prev"
+          $SUDO cp -a "$RELEASE_PATH" "${DEPLOY_DIR}/index.next"
+          if [ -d "${DEPLOY_DIR}/index" ]; then
+            $SUDO mv "${DEPLOY_DIR}/index" "${DEPLOY_DIR}/index.prev"
+          fi
+          $SUDO mv "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index"
+          $SUDO rm -rf "${DEPLOY_DIR}/index.prev"
+
+          # Retain the latest 5 releases for instant rollback
+          cd "${DEPLOY_DIR}/releases"
+          ls -1dt */ 2>/dev/null | tail -n +6 | xargs -r $SUDO rm -rf
+
+          echo "Deployed release ${RELEASE_ID} -> ${DEPLOY_DIR}/index"
+          EOF

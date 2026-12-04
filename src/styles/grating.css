@@ -1,0 +1,720 @@
+:root {
+  --bg-obsidian: #06070a;
+  --text-primary: rgba(246, 248, 252, 0.96);
+  --text-secondary: rgba(236, 242, 248, 0.78);
+  --text-muted: rgba(215, 224, 236, 0.5);
+  --ease-optical: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Unified vector sans stack — zero Windows bitmap SimSun/NSimSun fallback anywhere */
+  --font-display: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "Inter", "Noto Sans SC", "Cascadia Mono", Consolas, "Microsoft YaHei UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* Hide native OS pointer cleanly on fine-pointer desktop once custom optical cursor is active */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+a,
+button {
+  -webkit-user-drag: none;
+}
+
+/* Graceful WebGL fallback backdrop */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 42% at 50% 48%, rgba(64, 118, 122, 0.22), transparent 70%),
+    linear-gradient(180deg, #070911 0%, #090d17 55%, #06070a 74%, #06070a 100%);
+  pointer-events: none;
+}
+
+#aurora-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ============================================================
+   FULL-VIEWPORT STAGE (Mobile Safe-Area & 100dvh Aware)
+   ============================================================ */
+.stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100svh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  user-select: none;
+}
+
+/* Top whisper optical slit */
+.top-slit {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+  opacity: 0;
+  animation: opticalReveal 1.1s var(--ease-optical) 0.08s forwards;
+}
+
+.optical-slit {
+  display: block;
+  width: 1px;
+  height: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* ============================================================
+   OPTICAL CENTER IDENTITY
+   ============================================================ */
+.hero-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding-bottom: clamp(12px, 3vh, 32px);
+  gap: clamp(12px, 2vh, 18px);
+}
+
+.brand-title {
+  font-size: clamp(2.65rem, 6.2vw, 4.6rem);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--text-primary);
+  text-shadow: 0 6px 34px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(1.055) translateY(4px);
+  animation: lensFocusIn 1.3s var(--ease-optical) 0.12s forwards;
+}
+
+.brand-motto {
+  font-family: var(--font-display);
+  font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
+  font-weight: 400;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em; /* optical centering for letter-spacing */
+  color: var(--text-secondary);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(6px);
+  animation: crispReveal 1.15s var(--ease-optical) 0.3s forwards;
+}
+
+/* Settled class clears animation/filter/transform so Windows DirectWrite renders razor-crisp text */
+.is-settled {
+  animation: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* ============================================================
+   SYSTEM 01: INVISIBLE OPTICAL GRATING PORTAL ZONE
+   Positioned cleanly right below the curved horizon arc (never cramped at bottom edge)
+   ============================================================ */
+.portal-zone {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  margin-bottom: clamp(32px, 11vh, 116px);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: crispReveal 1.05s var(--ease-optical) 0.46s forwards;
+}
+
+.aperture-group {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--portal-cols, 3), minmax(0, 1fr));
+  gap: clamp(4px, 1.8vw, 16px);
+}
+
+.aperture-item {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 68px;
+  padding: 10px 8px 12px;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 320ms var(--ease-optical),
+    filter 320ms var(--ease-optical),
+    color 240ms ease;
+}
+
+/* Vertical micro-flute optical aperture matching the WebGL rib cadence */
+.aperture-item::before {
+  content: "";
+  position: absolute;
+  inset: -4px 4px;
+  border-radius: 8px;
+  opacity: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.068) 0px,
+    rgba(255, 255, 255, 0.01) 2px,
+    rgba(0, 0, 0, 0.22) 4.5px,
+    rgba(255, 255, 255, 0.068) 7px
+  );
+  mask-image: radial-gradient(ellipse 84% 92% at 50% 50%, black 32%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 92% at 50% 50%, black 32%, transparent 100%);
+  transition: opacity 360ms var(--ease-optical);
+  pointer-events: none;
+}
+
+/* Precision vertical slit tick above each optical channel */
+.slit-tick {
+  width: 1px;
+  height: 7px;
+  margin-bottom: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.52) 100%);
+  opacity: 0.26;
+  transition:
+    height 280ms var(--ease-optical),
+    opacity 280ms ease;
+}
+
+.portal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: rgba(246, 248, 252, 0.94);
+  transition: color 220ms ease;
+}
+
+.arrow-glide {
+  display: inline-block;
+  font-size: 0.78em;
+  color: rgba(255, 255, 255, 0.5);
+  transition:
+    transform 260ms var(--ease-optical),
+    color 220ms ease,
+    opacity 220ms ease;
+}
+
+.contact-dot {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.portal-sub {
+  margin-top: 5px;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  transition:
+    color 260ms ease,
+    letter-spacing 320ms var(--ease-optical);
+}
+
+/* Desktop Hover: Clean resting state, crisp optical reveal + clean sibling fade */
+@media (hover: hover) and (pointer: fine) {
+  .slit-tick {
+    height: 5px;
+    opacity: 0.2;
+  }
+
+  .portal-sub {
+    color: rgba(215, 224, 236, 0.48);
+    transition:
+      color 260ms ease,
+      letter-spacing 320ms var(--ease-optical);
+  }
+
+  .aperture-group:hover .aperture-item:not(:hover):not(.is-open) {
+    opacity: 0.36;
+  }
+
+  .aperture-item:hover::before,
+  .aperture-item:focus-visible::before,
+  .aperture-item.is-open::before {
+    opacity: 1;
+  }
+
+  .aperture-item:hover .slit-tick,
+  .aperture-item:focus-visible .slit-tick,
+  .aperture-item.is-open .slit-tick {
+    height: 13px;
+    opacity: 0.94;
+  }
+
+  .aperture-item:hover .portal-label,
+  .aperture-item:focus-visible .portal-label,
+  .aperture-item.is-open .portal-label {
+    color: #ffffff;
+  }
+
+  .aperture-item:hover .arrow-glide,
+  .aperture-item:focus-visible .arrow-glide {
+    transform: translate(2px, -2px);
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .aperture-item:hover .contact-dot,
+  .aperture-item.is-open .contact-dot {
+    transform: none;
+    color: rgba(220, 185, 148, 0.95);
+  }
+
+  .aperture-item:hover .portal-sub,
+  .aperture-item:focus-visible .portal-sub,
+  .aperture-item.is-open .portal-sub {
+    color: rgba(242, 246, 252, 0.9);
+    letter-spacing: 0.07em;
+  }
+}
+
+/* Touch / Active tactile states (zero sticky hover bugs on iOS/Android) */
+.aperture-item:active::before,
+.aperture-item.is-open::before {
+  opacity: 1;
+}
+
+.aperture-item:active .slit-tick,
+.aperture-item.is-open .slit-tick {
+  height: 11px;
+  opacity: 0.9;
+}
+
+.aperture-item:active .portal-label,
+.aperture-item.is-open .portal-label {
+  color: #ffffff;
+}
+
+.aperture-item:active .portal-sub,
+.aperture-item.is-open .portal-sub {
+  color: rgba(236, 241, 248, 0.78);
+}
+
+.aperture-item:focus-visible {
+  outline: 1px solid rgba(190, 224, 230, 0.45);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   OPTICAL GRATING CONTACT MICRO-PANEL
+   Native to the Grating UI language (vertical micro-flutes + prism edge)
+   ============================================================ */
+.contact-grating-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: min(100%, 400px);
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  border-radius: 10px;
+  background-color: rgba(9, 11, 17, 0.82);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(210, 230, 235, 0.2),
+    inset 0 -1px 0 rgba(215, 180, 150, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  transition:
+    opacity 280ms var(--ease-optical),
+    transform 320ms var(--ease-optical),
+    visibility 280ms ease;
+}
+
+.contact-grating-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.045) 0px,
+    rgba(255, 255, 255, 0.008) 1.5px,
+    rgba(0, 0, 0, 0.26) 3.5px,
+    rgba(255, 255, 255, 0.045) 7px
+  );
+}
+
+.contact-grating-panel.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.contact-panel-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+}
+
+.contact-email-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.contact-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.contact-address {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: rgba(244, 246, 250, 0.92);
+  user-select: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.contact-action-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(244, 246, 250, 0.85);
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.contact-action-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.contact-action-primary {
+  border-color: rgba(205, 175, 145, 0.32);
+  background: rgba(205, 175, 145, 0.12);
+}
+
+.contact-action-primary:hover {
+  border-color: rgba(220, 188, 156, 0.55);
+  background: rgba(205, 175, 145, 0.22);
+}
+
+/* ============================================================
+   WHISPER-QUIET FOOTER (Compliant ICP & Copyright)
+   ============================================================ */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: rgba(215, 224, 236, 0.42);
+  text-align: center;
+  line-height: 1.5;
+  opacity: 0;
+  animation: crispReveal 1s var(--ease-optical) 0.62s forwards;
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 220ms ease;
+}
+
+.site-footer a:hover {
+  color: rgba(244, 246, 250, 0.82);
+}
+
+.footer-sep {
+  opacity: 0.55;
+}
+
+/* ============================================================
+   MOBILE & SHORT-VIEWPORT RESPONSIVE REFINEMENTS
+   ============================================================ */
+@media (max-width: 640px) {
+  .stage {
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(14px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+  }
+
+  .hero-identity {
+    padding-bottom: clamp(14px, 4vh, 34px);
+    gap: 12px;
+  }
+
+  .brand-motto {
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+  }
+
+  .portal-zone {
+    margin-bottom: clamp(22px, 7vh, 56px);
+  }
+
+  .aperture-item {
+    min-height: 64px;
+    padding: 8px 4px 10px;
+  }
+
+  .portal-sub {
+    font-size: 0.75rem;
+  }
+
+  .contact-panel-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .contact-actions {
+    justify-content: flex-end;
+  }
+
+  .site-footer {
+    font-size: 0.75rem;
+    gap: 2px 6px;
+  }
+}
+
+@media (max-height: 580px) {
+  .top-slit {
+    display: none;
+  }
+
+  .hero-identity {
+    padding-bottom: 8px;
+  }
+
+  .portal-zone {
+    margin-bottom: 14px;
+  }
+
+  .aperture-item {
+    min-height: 54px;
+    padding: 6px 4px;
+  }
+}
+
+/* ============================================================
+   DESKTOP-ONLY DUAL-LAYER OPTICAL GRATING CURSOR
+   Replaces native OS pointer with instant crisp core dot + damped grating follower
+   ============================================================ */
+.optical-cursor-dot,
+.optical-cursor {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .optical-cursor-dot {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    margin-top: -2.5px;
+    border-radius: 999px;
+    background: rgba(246, 250, 252, 0.94);
+    box-shadow: 0 0 8px rgba(190, 232, 238, 0.45);
+    pointer-events: none;
+    z-index: 21;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity 200ms ease;
+  }
+
+  .optical-cursor-dot.is-visible {
+    opacity: 1;
+  }
+
+  .optical-cursor-dot.is-slit {
+    opacity: 0.45;
+  }
+
+  .optical-cursor {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    margin-top: -10px;
+    border-radius: 999px;
+    border: 1px solid rgba(215, 236, 242, 0.28);
+    background: rgba(215, 236, 242, 0.03);
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    will-change: transform, width, height, border-radius, opacity;
+    transition:
+      opacity 240ms ease,
+      width 280ms var(--ease-optical),
+      height 280ms var(--ease-optical),
+      margin 280ms var(--ease-optical),
+      border-radius 280ms var(--ease-optical),
+      border-color 240ms ease,
+      background-color 240ms ease;
+  }
+
+  .optical-cursor.is-visible {
+    opacity: 1;
+  }
+
+  /* On portal/link hover, gracefully compresses into a vertical grating optical slit */
+  .optical-cursor.is-slit {
+    width: 2px;
+    height: 24px;
+    margin-left: -1px;
+    margin-top: -12px;
+    border-radius: 2px;
+    border-color: rgba(225, 244, 248, 0.65);
+    background: rgba(225, 244, 248, 0.42);
+  }
+
+  .optical-cursor.is-pressed {
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-color: rgba(240, 248, 250, 0.65);
+  }
+}
+
+/* Entrance & Reduced Motion */
+@keyframes opticalReveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes crispReveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lensFocusIn {
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .optical-cursor-dot,
+  .optical-cursor {
+    display: none !important;
+  }
+
+  .top-slit,
+  .brand-title,
+  .brand-motto,
+  .portal-zone,
+  .site-footer {
+    animation: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .aperture-item,
+  .slit-tick,
+  .arrow-glide,
+  .portal-sub,
+  .contact-grating-panel {
+    transition-duration: 0.01ms !important;
+  }
+}
