@@ -8,7 +8,7 @@ export const siteConfig = {
   meta: {
     lang: 'zh-CN',
     title: 'TimeStarry',
-    description: 'TimeStarry — 博学笃志，切问近思。个人主页入口，通往 GitHub、光溯星河博客与联系方式。',
+    description: 'TimeStarry — 博学笃志，切问近思。个人主页入口，通往 GitHub、光溯星河博客与 Bootly 网址导航。',
     themeColor: '#06070A',
   },
 
@@ -40,10 +40,11 @@ export const siteConfig = {
       palette: [0.38, 0.74, 0.68],
     },
     {
-      id: 'contact',
-      type: 'contact',
-      label: '联系',
-      sub: 'Mail',
+      id: 'bootly',
+      type: 'link',
+      label: 'Bootly',
+      sub: '网址导航',
+      href: 'https://nav.tsio.top/',
       palette: [0.80, 0.60, 0.44],
     },
   ],
